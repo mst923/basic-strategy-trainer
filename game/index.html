@@ -83,7 +83,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .act:disabled{opacity:.32;cursor:default}
 .row{display:flex;gap:10px;margin-top:10px}
 .big{flex:1;min-height:54px;border-radius:14px;border:1px solid var(--gold);background:var(--gold);color:#231a00;font-size:17px;font-weight:900}
-.big:disabled{opacity:.4}
+.big:disabled{opacity:.35;filter:grayscale(1);cursor:not-allowed}
 .sub{min-height:54px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:13px;font-weight:700}
 .offbar{display:flex;align-items:center;gap:10px;margin-top:10px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .offbar .st{flex:1;font-size:12.5px;color:var(--muted);line-height:1.45}
@@ -364,6 +364,11 @@ function render(){
   });
   $("dealBtn").disabled = phase === "play" || (phase === "bet" && bet < MIN_BET) || bank + bet <= 0;
   $("dealBtn").textContent = phase === "done" ? "次のゲーム" : "ゲーム開始";
+  if(phase === "bet"){
+    $("why").innerHTML = '<span class="hint">' + (bet < MIN_BET
+      ? "あと " + fmt(MIN_BET - bet) + "ウォン賭けると開始できるよ（ミニマムベット 30,000ウォン）"
+      : "賭け金 " + fmt(bet) + "ウォン。「ゲーム開始」で始まるよ") + "</span>";
+  }
   $("clearBtn").disabled = phase === "play";
   save();
 }
@@ -453,7 +458,7 @@ document.querySelectorAll(".act").forEach(function(b){
 $("dealBtn").addEventListener("click", function(){
   if(phase === "done"){
     phase = "bet"; hands = []; dealer = [];
-    say("", "", '<span class="hint">チップを足すか、そのまま配ってね</span>');
+    say("", "", '<span class="hint">チップを足すか、そのまま開始してね</span>');
     render(); return;
   }
   startGame();

@@ -33,6 +33,7 @@ assert(ids.bank.textContent==='400,000','initial bank '+ids.bank.textContent);
 // minimum bet: 10,000 alone cannot deal; 30,000 can
 chips[0].click();
 assert(ids.betTotal.textContent==='10,000'&&ids.dealBtn.disabled,'below min bet deal disabled');
+assert(ids.why.innerHTML.includes('あと 20,000ウォン'),'below min bet hint shows shortfall: '+ids.why.innerHTML);
 ids.dealBtn.click();
 assert(ids.dealBtn.textContent==='ゲーム開始','below min bet no game started');
 chips[0].click();chips[0].click();

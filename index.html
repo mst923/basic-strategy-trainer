@@ -411,6 +411,22 @@ function nextSpec(kind){
   if(!queues[kind] || !queues[kind].length) queues[kind] = shuffledSpecs(kind);
   return queues[kind].pop();
 }
+/* 「すべて」は普通にトランプを引く形。10のカードは4/13の頻度 */
+function drawRank(){ return pick(["A","2","3","4","5","6","7","8","9","10","J","Q","K"]); }
+function makeRealScenario(){
+  var r1, r2, dr, v1, v2, p, guard = 0;
+  do {
+    r1 = drawRank(); r2 = drawRank(); dr = drawRank();
+    v1 = rankValue(r1); v2 = rankValue(r2); guard++;
+  } while(v1 + v2 === 21 && guard < 60); /* ブラックジャックは出題しない */
+  var d = rankValue(dr);
+  if(v1 === v2) p = {kind:"pair", rank:v1};
+  else if(r1 === "A" || r2 === "A") p = {kind:"soft", other:Math.min(v1, v2)};
+  else p = {kind:"hard", total:v1 + v2};
+  var cards = assignSuits([r1, r2, dr]);
+  return {player:p, dealer:d, playerCards:[cards[0], cards[1]], dealerCard:cards[2],
+          key:p.kind + ":" + (p.total || p.other || p.rank) + ":" + d};
+}
 function makeScenario(spec){
   var kind = spec.kind, d = spec.dealer;
   var p, ranks;
@@ -523,7 +539,7 @@ function deal(){
     current = {player:src.player, dealer:src.dealer, key:src.key,
                playerCards:[cards[0], cards[1]], dealerCard:cards[2]};
   } else {
-    current = makeScenario(nextSpec(mode));
+    current = mode === "all" ? makeRealScenario() : makeScenario(nextSpec(mode));
   }
   var dc = $("dealerCards"), pc = $("playerCards");
   dc.innerHTML = ""; pc.innerHTML = "";

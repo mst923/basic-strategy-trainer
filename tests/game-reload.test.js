@@ -26,7 +26,7 @@ function openPage(store){
    addEventListener:()=>{}
   },
   localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v;}},
-  navigator:{}, location:{protocol:'https:'}
+  navigator:{}, location:{protocol:'https:'}, performance:{now:()=>1000}
  };
  vm.createContext(ctx);
  vm.runInContext(script,ctx);
@@ -103,4 +103,40 @@ function assert(c,m){if(!c){console.error('ASSERT FAIL',m);process.exit(1);}}
  }
  console.log('v3 migration: total stable at 400,000');
 }
+// 6. 通常の手ではゲーム開始直後に精算されず、操作できる
+{
+ const store={};
+ const p=openPage(store);
+ p.chips[1].click(); // 50,000
+ const C=r=>({rank:r,suit:'♠'});
+ p.ctx.shoe=Array.from({length:60},()=>C('2')).concat([C('10'),C('7'),C('9'),C('5'),C('10')]); // P10,D5,P9,D7 = 19 vs 12
+ p.ids.dealBtn.click();
+ assert(p.ids.dealBtn.textContent==='ゲーム開始','normal hand not settled immediately');
+ assert(p.ids.verdict.textContent==='','no verdict before acting');
+ assert(!p.acts[1].disabled,'stand enabled after deal');
+ // 開始タップの余波（400ms以内の操作クリック）は無視される
+ p.acts[1].listeners.click.forEach(f=>f({timeStamp:1100}));
+ assert(p.ids.dealBtn.textContent==='ゲーム開始','ghost click right after deal ignored');
+ // 少し待ってからの操作は通る
+ p.acts[1].listeners.click.forEach(f=>f({timeStamp:2000}));
+ assert(p.ids.dealBtn.textContent==='次のゲーム','stand after wait settles');
+ // 次のゲームへ進むと前回の勝敗表示が消える
+ p.ids.dealBtn.click();
+ assert(p.ids.verdict.textContent==='','verdict cleared for next game');
+ console.log('normal hand: playable after deal, ghost tap ignored, verdict cleared');
+}
+// 7. 即決着するのはブラックジャックのときだけ
+{
+ const store={};
+ const p=openPage(store);
+ p.chips[1].click();
+ const C=r=>({rank:r,suit:'♠'});
+ p.ctx.shoe=Array.from({length:60},()=>C('2')).concat([C('9'),C('10'),C('5'),C('A')]); // P A,D5,P10,D9 = BJ
+ p.ids.dealBtn.click();
+ assert(p.ids.dealBtn.textContent==='次のゲーム','player BJ settles immediately');
+ assert(p.total()===475000,'BJ pays 3:2, total 475,000: '+p.total());
+ console.log('blackjack: immediate settle with 3:2 payout');
+}
+// 8. カードが出てもボタン位置がずれないよう、手の表示場所の高さが確保されている
+assert(/\.hands\{[^}]*min-height:/.test(html),'hands area reserves height');
 console.log('game-reload tests passed');

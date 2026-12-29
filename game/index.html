@@ -34,7 +34,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  background:rgba(0,0,0,.35);border:1px solid var(--line);padding:2px 10px;border-radius:999px}
 .cards{display:flex;gap:8px;margin:10px 0 4px;min-height:104px;align-items:center;justify-content:center;flex-wrap:wrap}
 .vs{color:var(--muted);font-size:12px;margin:6px 0 2px;letter-spacing:.1em}
-.hands{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%}
+.hands{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%;min-height:148px;align-items:flex-start}
 .phand{border:2px solid transparent;border-radius:14px;padding:6px 8px 2px;text-align:center}
 .phand.active{border-color:var(--gold);background:rgba(0,0,0,.22)}
 .phand .bet{font-size:12px;color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
@@ -388,8 +388,10 @@ function render(){
   $("clearBtn").disabled = phase === "play";
   save();
 }
+var dealAt = -10000;
 function startGame(){
   if(bet < MIN_BET) return;
+  dealAt = (typeof performance !== "undefined" && performance.now) ? performance.now() : -10000;
   lastBet = bet; /* bet はチップ選択時に bank から引き済み */
   dealer = []; hands = [{cards:[], bet:bet, fromSplit:false, splitAces:false, done:false, result:"", resultClass:""}];
   active = 0; phase = "play";
@@ -429,7 +431,9 @@ function settle(){
   if(lastBet >= MIN_BET && bank >= lastBet){ bank -= lastBet; bet = lastBet; }
   render();
 }
-function act(a){
+function act(a, evTime){
+  /* 開始ボタンのタップが、画面のずれで操作ボタンにも当たった分を無視する */
+  if(typeof evTime === "number" && evTime - dealAt < 400) return;
   var h = currentHand();
   if(phase !== "play" || !h || h.done) return;
   if(a === "D" && !canDouble(h)) return;
@@ -469,7 +473,7 @@ document.querySelectorAll(".chipbtn").forEach(function(b){
   });
 });
 document.querySelectorAll(".act").forEach(function(b){
-  b.addEventListener("click", function(){ act(b.dataset.a); });
+  b.addEventListener("click", function(e){ act(b.dataset.a, e && e.timeStamp); });
 });
 $("dealBtn").addEventListener("click", function(){
   if(phase === "done"){
@@ -482,7 +486,7 @@ $("dealBtn").addEventListener("click", function(){
 $("clearBtn").addEventListener("click", function(){
   if(phase === "play") return;
   bank += bet; bet = 0;
-  if(phase === "done"){ phase = "bet"; hands = []; dealer = []; }
+  if(phase === "done"){ phase = "bet"; hands = []; dealer = []; say("", "", ""); }
   render();
 });
 $("resetBtn").addEventListener("click", function(){

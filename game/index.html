@@ -131,7 +131,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   </div>
 
   <div class="row">
-    <button class="big" id="dealBtn" type="button">配る</button>
+    <button class="big" id="dealBtn" type="button">ゲーム開始</button>
     <button class="sub" id="clearBtn" type="button">賭け直し</button>
     <button class="sub" id="resetBtn" type="button">最初から</button>
   </div>
@@ -363,7 +363,7 @@ function render(){
       (a === "D" && !canDouble(h)) || (a === "P" && !canSplit(h));
   });
   $("dealBtn").disabled = phase === "play" || (phase === "bet" && bet < MIN_BET) || bank + bet <= 0;
-  $("dealBtn").textContent = phase === "done" ? "次のゲーム" : "配る";
+  $("dealBtn").textContent = phase === "done" ? "次のゲーム" : "ゲーム開始";
   $("clearBtn").disabled = phase === "play";
   save();
 }

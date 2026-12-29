@@ -34,7 +34,7 @@ assert(ids.bank.textContent==='1,000,000','initial bank '+ids.bank.textContent);
 chips[0].click();
 assert(ids.betTotal.textContent==='10,000'&&ids.dealBtn.disabled,'below min bet deal disabled');
 ids.dealBtn.click();
-assert(ids.dealBtn.textContent==='配る','below min bet no game started');
+assert(ids.dealBtn.textContent==='ゲーム開始','below min bet no game started');
 chips[0].click();chips[0].click();
 assert(ids.betTotal.textContent==='30,000'&&!ids.dealBtn.disabled,'min bet reached deal enabled');
 ids.clearBtn.click();

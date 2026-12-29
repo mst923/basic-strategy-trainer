@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b3d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BJゲーム">
+<title>ブラックジャック</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--felt:#0b3d12;--felt2:#12541a;--gold:#f5c518;--gold-dim:#d8b95c;--ink:#f4f1e4;--muted:#b9d3b4;--line:rgba(245,197,24,.28)}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink);
+ background:radial-gradient(120% 90% at 50% 0%,#176b24 0%,var(--felt2) 42%,var(--felt) 78%,#072a0c 100%);
+ min-height:100dvh;padding-bottom:max(env(safe-area-inset-bottom,0px),0px)}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:10px 14px 18px;display:flex;flex-direction:column;min-height:100dvh}
+.stats{display:flex;gap:8px}
+.stat{flex:1;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:7px 4px 6px;text-align:center}
+.stat .v{font-size:20px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .k{font-size:10px;color:var(--muted);letter-spacing:.08em;margin-top:1px}
+.table{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;margin-top:12px;
+ background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:16px 10px 14px;
+ box-shadow:inset 0 0 60px rgba(0,0,0,.35);min-height:330px}
+.who{font-size:13px;font-weight:800;letter-spacing:.22em;color:var(--gold-dim);text-transform:uppercase;text-align:center}
+.who .hand{letter-spacing:.04em;color:var(--ink);text-transform:none;font-size:14px;margin-left:8px;
+ background:rgba(0,0,0,.35);border:1px solid var(--line);padding:2px 10px;border-radius:999px}
+.cards{display:flex;gap:8px;margin:10px 0 4px;min-height:104px;align-items:center;justify-content:center;flex-wrap:wrap}
+.vs{color:var(--muted);font-size:12px;margin:6px 0 2px;letter-spacing:.1em}
+.hands{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%}
+.phand{border:2px solid transparent;border-radius:14px;padding:6px 8px 2px;text-align:center}
+.phand.active{border-color:var(--gold);background:rgba(0,0,0,.22)}
+.phand .bet{font-size:12px;color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
+.phand .res{font-size:13px;font-weight:900;min-height:18px}
+.res.win{color:#5ee38d}.res.lose{color:#ff8a94}.res.push{color:var(--muted)}
+.card{position:relative;width:72px;height:102px;background:#fdfdf8;border-radius:9px;color:#1a1a1a;
+ box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.12);flex:0 0 auto}
+.card.red{color:#c81e2b}
+.card .corner{position:absolute;top:5px;left:7px;text-align:center;line-height:1.02;font-weight:800}
+.card .corner .r{font-size:16px;display:block}.card .corner .s{font-size:13px;display:block}
+.card .corner.br{top:auto;left:auto;bottom:5px;right:7px;transform:rotate(180deg)}
+.card .pip{position:absolute;transform:translate(-50%,-50%);font-size:19px;line-height:1}
+.card .pip.flip{transform:translate(-50%,-50%) rotate(180deg)}
+.card .ace{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:50px}
+.card .face{position:absolute;inset:14px 13px;border:1.5px solid currentColor;border-radius:6px;display:flex;
+ flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(245,197,24,.16),transparent 55%)}
+.card .face .fl{font-size:36px;font-weight:900;line-height:1;font-family:Georgia,serif}
+.card .face .fs{font-size:18px}
+.card.back{background:repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 5px,transparent 5px 10px),
+ repeating-linear-gradient(-45deg,rgba(255,255,255,.14) 0 5px,transparent 5px 10px),#b3122a;
+ box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 0 0 5px #fdfdf8,inset 0 0 0 7px rgba(0,0,0,.25)}
+.card.back::after{content:"◆";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);font-size:26px}
+@keyframes deal{from{opacity:0;transform:translateY(-14px) rotate(-2deg)}to{opacity:1;transform:none}}
+.card.deal{animation:deal .28s ease both}
+@media (prefers-reduced-motion:reduce){.card.deal{animation:none}}
+.feedback{min-height:58px;margin-top:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 6px}
+.verdict{font-size:19px;font-weight:900}
+.verdict.ok{color:#5ee38d}.verdict.ng{color:#ff8a94}
+.why{font-size:13.5px;line-height:1.55;margin-top:3px}
+.hint{font-size:13px;color:var(--muted)}
+.chips{display:flex;gap:8px;margin-top:4px}
+.chipbtn{flex:1;min-height:52px;border-radius:50%;aspect-ratio:1;max-height:64px;border:3px dashed rgba(255,255,255,.75);
+ color:#fff;font-weight:900;font-size:15px;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.chipbtn:active{transform:translateY(2px)}
+.chipbtn:disabled{opacity:.35}
+.c10{background:#2563eb}.c25{background:#16a34a}.c50{background:#dc2626}.c100{background:#1f2937}.c500{background:#7c3aed}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.act{border:none;border-radius:16px;color:#fff;padding:13px 6px 11px;min-height:64px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.act .en{display:block;font-size:18px;font-weight:900;letter-spacing:.06em}
+.act .ja{display:block;font-size:11.5px;font-weight:600;opacity:.92;margin-top:2px}
+.act:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.act[data-a="H"]{background:linear-gradient(180deg,#27c25c,#1fa84f)}
+.act[data-a="S"]{background:linear-gradient(180deg,#e8404f,#d92b3a)}
+.act[data-a="D"]{background:linear-gradient(180deg,#7f4fe0,#6d3bd1)}
+.act[data-a="P"]{background:linear-gradient(180deg,#ffc61a,#f2b705);color:#2a1e00}
+.act:disabled{opacity:.32;cursor:default}
+.row{display:flex;gap:10px;margin-top:10px}
+.big{flex:1;min-height:54px;border-radius:14px;border:1px solid var(--gold);background:var(--gold);color:#231a00;font-size:17px;font-weight:900}
+.big:disabled{opacity:.4}
+.sub{min-height:54px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:13px;font-weight:700}
+.offbar{display:flex;align-items:center;gap:10px;margin-top:10px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.offbar .st{flex:1;font-size:12.5px;color:var(--muted);line-height:1.45}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8a9a86;margin-right:6px}
+.dot.ok{background:#5ee38d}.dot.ng{background:#f2b705}
+.foot{margin-top:12px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.6}
+.foot a{color:var(--gold)}
+@media (hover:hover) and (min-width:700px){.actions{grid-template-columns:repeat(4,1fr)}.card{width:84px;height:118px}.cards{min-height:118px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stats" aria-label="チップ">
+    <div class="stat"><div class="v" id="bank">1,000</div><div class="k">持ちチップ</div></div>
+    <div class="stat"><div class="v" id="betTotal">0</div><div class="k">賭け金</div></div>
+    <div class="stat"><div class="v" id="acc">—</div><div class="k">戦略の正答率</div></div>
+  </div>
+
+  <section class="table" aria-label="対戦画面">
+    <div class="who">Dealer<span class="hand" id="dealerHand"></span></div>
+    <div class="cards" id="dealerCards"></div>
+    <div class="vs">— vs —</div>
+    <div class="who">You</div>
+    <div class="hands" id="playerHands"></div>
+  </section>
+
+  <div class="feedback" aria-live="polite">
+    <div class="verdict" id="verdict"></div>
+    <div class="why" id="why"><span class="hint">チップを選んで賭けてね</span></div>
+  </div>
+
+  <div class="chips" id="chips">
+    <button class="chipbtn c10" type="button" data-chip="10">10</button>
+    <button class="chipbtn c25" type="button" data-chip="25">25</button>
+    <button class="chipbtn c50" type="button" data-chip="50">50</button>
+    <button class="chipbtn c100" type="button" data-chip="100">100</button>
+    <button class="chipbtn c500" type="button" data-chip="500">500</button>
+  </div>
+
+  <div class="actions" id="actions">
+    <button class="act" type="button" data-a="H"><span class="en">HIT</span><span class="ja">ヒット ・ もう1枚</span></button>
+    <button class="act" type="button" data-a="S"><span class="en">STAND</span><span class="ja">スタンド ・ 勝負</span></button>
+    <button class="act" type="button" data-a="D"><span class="en">DOUBLE</span><span class="ja">ダブル ・ 倍賭け1枚</span></button>
+    <button class="act" type="button" data-a="P"><span class="en">SPLIT</span><span class="ja">スプリット ・ 分ける</span></button>
+  </div>
+
+  <div class="row">
+    <button class="big" id="dealBtn" type="button">配る</button>
+    <button class="sub" id="clearBtn" type="button">賭け直し</button>
+    <button class="sub" id="resetBtn" type="button">最初から</button>
+  </div>
+
+  <div class="offbar"><div class="st"><span class="dot" id="offDot"></span><b>オフライン保存:</b> <span id="offStatus">確認中…</span></div></div>
+
+  <p class="foot">6デッキ／ディーラーはソフト17でスタンド／ブラックジャック3:2／スプリット後ダブル可／サレンダー・インシュランスなし<br>
+  練習アプリは<a href="../">こちら</a></p>
+</div>
+
+<script>
+"use strict";
+/* ===== STRATEGY START (pure logic, no DOM) =====
+   マルチデッキ / S17 / DAS / サレンダーなし。既存練習アプリと同一の表。
+   dealer: 2..10, 11=A。戻り値 H/S/D/P。 */
+function hardAction(total, d){
+  if(total <= 8) return "H";
+  if(total === 9)  return (d >= 3 && d <= 6) ? "D" : "H";
+  if(total === 10) return (d <= 9) ? "D" : "H";
+  if(total === 11) return (d <= 10) ? "D" : "H";
+  if(total === 12) return (d >= 4 && d <= 6) ? "S" : "H";
+  if(total <= 16)  return (d <= 6) ? "S" : "H";
+  return "S";
+}
+function softAction(other, d){
+  var total = 11 + other;
+  if(total <= 14) return (d === 5 || d === 6) ? "D" : "H";
+  if(total <= 16) return (d >= 4 && d <= 6) ? "D" : "H";
+  if(total === 17) return (d >= 3 && d <= 6) ? "D" : "H";
+  if(total === 18){
+    if(d >= 3 && d <= 6) return "D";
+    if(d === 2 || d === 7 || d === 8) return "S";
+    return "H";
+  }
+  return "S";
+}
+function pairAction(rank, d){
+  switch(rank){
+    case 11: return "P";
+    case 10: return "S";
+    case 9:  return (d === 7 || d === 10 || d === 11) ? "S" : "P";
+    case 8:  return "P";
+    case 7:  return (d <= 7) ? "P" : "H";
+    case 6:  return (d <= 6) ? "P" : "H";
+    case 5:  return hardAction(10, d);
+    case 4:  return (d === 5 || d === 6) ? "P" : "H";
+    case 3:  return (d <= 7) ? "P" : "H";
+    case 2:  return (d <= 7) ? "P" : "H";
+  }
+  return "H";
+}
+function correctAction(p, d){
+  if(p.kind === "pair") return pairAction(p.rank, d);
+  if(p.kind === "soft") return softAction(p.other, d);
+  return hardAction(p.total, d);
+}
+/* ===== STRATEGY END ===== */
+
+/* ===== GAME LOGIC START (pure logic, no DOM) ===== */
+var RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+var SUITS = ["♠","♥","♦","♣"];
+function rankValue(r){ return r === "A" ? 11 : (r === "J" || r === "Q" || r === "K") ? 10 : parseInt(r, 10); }
+/* cards: [{rank,suit}] -> {total, soft} */
+function handValue(cards){
+  var total = 0, aces = 0, i, v;
+  for(i = 0; i < cards.length; i++){ v = rankValue(cards[i].rank); total += v; if(cards[i].rank === "A") aces++; }
+  var soft = aces > 0;
+  while(total > 21 && aces > 0){ total -= 10; aces--; }
+  if(aces === 0) soft = false;
+  return {total:total, soft:soft};
+}
+function isBlackjack(cards, fromSplit){ return !fromSplit && cards.length === 2 && handValue(cards).total === 21; }
+function dealerShouldHit(cards){ return handValue(cards).total < 17; } /* ソフト17でも止まる */
+/* 精算: 賭け金 bet（ダブル時は2倍済みの額）に対する損益を返す。
+   ブラックジャックは3:2、勝ち1:1、引き分け0、負け-bet */
+function settleHand(playerCards, dealerCards, bet, fromSplit){
+  var p = handValue(playerCards).total, d = handValue(dealerCards).total;
+  var pBJ = isBlackjack(playerCards, fromSplit), dBJ = isBlackjack(dealerCards, false);
+  if(p > 21) return -bet;
+  if(pBJ && dBJ) return 0;
+  if(pBJ) return bet * 1.5;
+  if(dBJ) return -bet;
+  if(d > 21) return bet;
+  if(p > d) return bet;
+  if(p < d) return -bet;
+  return 0;
+}
+/* 現在の手に対する戦略上の正解。選べない手は次善に落とす。
+   opts: {canDouble, canSplit} */
+function correctForHand(cards, dealerUp, opts){
+  var d = rankValue(dealerUp.rank), p, a;
+  var v = handValue(cards);
+  if(cards.length === 2 && rankValue(cards[0].rank) === rankValue(cards[1].rank)){
+    p = {kind:"pair", rank:rankValue(cards[0].rank)};
+  } else if(v.soft && cards.length === 2){
+    p = {kind:"soft", other:v.total - 11};
+  } else if(v.soft){
+    /* 3枚以上のソフト: 合計で判定（ダブル不可前提） */
+    if(v.total >= 19) return "S";
+    if(v.total === 18) return (d >= 9) ? "H" : "S";
+    return "H";
+  } else {
+    p = {kind:"hard", total:v.total};
+  }
+  a = correctAction(p, d);
+  if(a === "P" && !opts.canSplit){
+    /* 分けられないときは合計として判定し直す */
+    if(p.rank === 11) a = "H"; /* A,A を分けられない場合はソフト12としてヒット */
+    else if(v.soft) a = softAction(v.total - 11, d);
+    else a = hardAction(v.total, d);
+  }
+  if(a === "D" && !opts.canDouble){
+    a = (v.soft && v.total === 18) ? "S" : "H";
+  }
+  return a;
+}
+function buildShoe(decks){
+  var shoe = [], i, j, k;
+  for(i = 0; i < decks; i++) for(j = 0; j < SUITS.length; j++) for(k = 0; k < RANKS.length; k++)
+    shoe.push({rank:RANKS[k], suit:SUITS[j]});
+  for(i = shoe.length - 1; i > 0; i--){
+    j = Math.floor(Math.random() * (i + 1));
+    var t = shoe[i]; shoe[i] = shoe[j]; shoe[j] = t;
+  }
+  return shoe;
+}
+/* ===== GAME LOGIC END ===== */
+
+var ACTION_JA = {H:"ヒット", S:"スタンド", D:"ダブル", P:"スプリット"};
+var $ = function(id){ return document.getElementById(id); };
+function fmt(n){ return (Math.round(n * 2) / 2).toLocaleString("ja-JP"); }
+
+var bank = 1000, bet = 0, lastBet = 0;
+var shoe = buildShoe(6);
+var dealer = [], hands = [], active = 0, phase = "bet"; /* bet | play | done */
+var decisions = 0, decisionsOk = 0;
+try{
+  var saved = JSON.parse(localStorage.getItem("bj-game") || "null");
+  if(saved && typeof saved.bank === "number"){ bank = saved.bank; decisions = saved.decisions || 0; decisionsOk = saved.decisionsOk || 0; lastBet = saved.lastBet || 0; }
+}catch(e){}
+function save(){ try{ localStorage.setItem("bj-game", JSON.stringify({bank:bank, decisions:decisions, decisionsOk:decisionsOk, lastBet:lastBet})); }catch(e){} }
+function draw(){
+  if(shoe.length < 52) shoe = buildShoe(6);
+  return shoe.pop();
+}
+
+var PIPS = {
+  "2":[[50,16],[50,84,1]],"3":[[50,16],[50,50],[50,84,1]],
+  "4":[[30,16],[70,16],[30,84,1],[70,84,1]],
+  "5":[[30,16],[70,16],[50,50],[30,84,1],[70,84,1]],
+  "6":[[30,16],[70,16],[30,50],[70,50],[30,84,1],[70,84,1]],
+  "7":[[30,16],[70,16],[50,33],[30,50],[70,50],[30,84,1],[70,84,1]],
+  "8":[[30,16],[70,16],[50,33],[30,50],[70,50],[50,67,1],[30,84,1],[70,84,1]],
+  "9":[[30,15],[70,15],[30,38],[70,38],[50,50],[30,62,1],[70,62,1],[30,85,1],[70,85,1]],
+  "10":[[30,15],[70,15],[50,27],[30,38],[70,38],[30,62,1],[70,62,1],[50,73,1],[30,85,1],[70,85,1]]
+};
+function cardEl(card){
+  var el = document.createElement("div");
+  if(!card){ el.className = "card back deal"; el.setAttribute("aria-label", "伏せカード"); return el; }
+  el.className = "card deal" + ((card.suit === "♥" || card.suit === "♦") ? " red" : "");
+  el.setAttribute("role", "img"); el.setAttribute("aria-label", card.suit + card.rank);
+  var html = '<span class="corner"><span class="r">' + card.rank + '</span><span class="s">' + card.suit + '</span></span>' +
+             '<span class="corner br"><span class="r">' + card.rank + '</span><span class="s">' + card.suit + '</span></span>';
+  if(card.rank === "A") html += '<span class="ace">' + card.suit + '</span>';
+  else if(card.rank === "J" || card.rank === "Q" || card.rank === "K")
+    html += '<span class="face"><span class="fl">' + card.rank + '</span><span class="fs">' + card.suit + '</span></span>';
+  else PIPS[card.rank].forEach(function(pip){
+    html += '<span class="pip' + (pip[2] ? " flip" : "") + '" style="left:' + pip[0] + '%;top:' + pip[1] + '%">' + card.suit + '</span>';
+  });
+  el.innerHTML = html;
+  return el;
+}
+function handLabel(cards, fromSplit){
+  var v = handValue(cards);
+  if(isBlackjack(cards, fromSplit)) return "ブラックジャック";
+  if(v.total > 21) return v.total + " バースト";
+  return (v.soft ? "ソフト" : "") + v.total;
+}
+function currentHand(){ return hands[active]; }
+function canDouble(h){ return phase === "play" && h && h.cards.length === 2 && !h.splitAces && bank >= h.bet; }
+function canSplit(h){
+  return phase === "play" && h && h.cards.length === 2 && !h.splitAces && hands.length < 4 &&
+    rankValue(h.cards[0].rank) === rankValue(h.cards[1].rank) && bank >= h.bet;
+}
+function say(verdict, cls, why){
+  $("verdict").textContent = verdict || "";
+  $("verdict").className = "verdict" + (cls ? " " + cls : "");
+  $("why").innerHTML = why || "";
+}
+function render(){
+  $("bank").textContent = fmt(bank);
+  var totalBet = phase === "bet" ? bet : hands.reduce(function(s, h){ return s + h.bet; }, 0);
+  $("betTotal").textContent = fmt(totalBet);
+  $("acc").textContent = decisions ? Math.round(decisionsOk / decisions * 100) + "%" : "—";
+  var dc = $("dealerCards"); dc.innerHTML = "";
+  if(dealer.length){
+    dc.appendChild(cardEl(dealer[0]));
+    if(phase === "play") dc.appendChild(cardEl(null));
+    else for(var i = 1; i < dealer.length; i++) dc.appendChild(cardEl(dealer[i]));
+    $("dealerHand").textContent = phase === "play"
+      ? dealer[0].rank : handLabel(dealer, false);
+  } else $("dealerHand").textContent = "";
+  var ph = $("playerHands"); ph.innerHTML = "";
+  hands.forEach(function(h, idx){
+    var box = document.createElement("div");
+    box.className = "phand" + (phase === "play" && idx === active ? " active" : "");
+    var cards = document.createElement("div"); cards.className = "cards";
+    h.cards.forEach(function(c){ cards.appendChild(cardEl(c)); });
+    box.appendChild(cards);
+    var info = document.createElement("div");
+    info.innerHTML = '<div class="bet">' + handLabel(h.cards, h.fromSplit) + " ・ 賭け " + fmt(h.bet) + "</div>" +
+      '<div class="res ' + (h.resultClass || "") + '">' + (h.result || "") + "</div>";
+    box.appendChild(info);
+    ph.appendChild(box);
+  });
+  document.querySelectorAll(".chipbtn").forEach(function(b){
+    b.disabled = phase === "play" || bank < Number(b.dataset.chip);
+  });
+  var h = currentHand();
+  document.querySelectorAll(".act").forEach(function(b){
+    var a = b.dataset.a;
+    b.disabled = phase !== "play" || !h || h.done ||
+      (a === "D" && !canDouble(h)) || (a === "P" && !canSplit(h));
+  });
+  $("dealBtn").disabled = phase === "play" || (phase === "bet" && bet <= 0) || bank + bet <= 0;
+  $("dealBtn").textContent = phase === "done" ? "次のゲーム" : "配る";
+  $("clearBtn").disabled = phase === "play";
+  save();
+}
+function startGame(){
+  if(bet <= 0) return;
+  lastBet = bet; /* bet はチップ選択時に bank から引き済み */
+  dealer = []; hands = [{cards:[], bet:bet, fromSplit:false, splitAces:false, done:false, result:"", resultClass:""}];
+  active = 0; phase = "play";
+  hands[0].cards.push(draw()); dealer.push(draw());
+  hands[0].cards.push(draw()); dealer.push(draw());
+  bet = 0;
+  say("", "", "");
+  if(isBlackjack(hands[0].cards, false) || isBlackjack(dealer, false)){ finish(); return; }
+  render();
+}
+function advance(){
+  while(active < hands.length && hands[active].done) active++;
+  if(active >= hands.length){ dealerPlay(); return; }
+  var h = currentHand();
+  if(handValue(h.cards).total >= 21){ h.done = true; advance(); return; }
+  render();
+}
+function dealerPlay(){
+  phase = "done";
+  var anyAlive = hands.some(function(h){ return handValue(h.cards).total <= 21; });
+  if(anyAlive) while(dealerShouldHit(dealer)) dealer.push(draw());
+  settle();
+}
+function finish(){ phase = "done"; settle(); }
+function settle(){
+  var net = 0;
+  hands.forEach(function(h){
+    var r = settleHand(h.cards, dealer, h.bet, h.fromSplit);
+    net += r;
+    bank += h.bet + r;
+    h.result = r > 0 ? "+" + fmt(r) : r < 0 ? fmt(r) : "引き分け";
+    h.resultClass = r > 0 ? "win" : r < 0 ? "lose" : "push";
+  });
+  var msg = net > 0 ? fmt(net) + " の勝ち" : net < 0 ? fmt(-net) + " の負け" : "引き分け";
+  say(msg, net > 0 ? "ok" : net < 0 ? "ng" : "",
+      bank <= 0 ? "チップがなくなったよ。「最初から」で1,000に戻せるよ。" : "チップを選んで次のゲームへ");
+  if(lastBet > 0 && bank >= lastBet){ bank -= lastBet; bet = lastBet; }
+  render();
+}
+function act(a){
+  var h = currentHand();
+  if(phase !== "play" || !h || h.done) return;
+  if(a === "D" && !canDouble(h)) return;
+  if(a === "P" && !canSplit(h)) return;
+  var correct = correctForHand(h.cards, dealer[0], {canDouble:canDouble(h), canSplit:canSplit(h)});
+  decisions++;
+  if(a === correct){ decisionsOk++; say("", "", ""); }
+  else say("戦略では" + ACTION_JA[correct], "ng",
+    "選んだのは" + ACTION_JA[a] + "。ベーシックストラテジーでは" + ACTION_JA[correct] + "が正解やね。");
+  if(a === "H"){
+    h.cards.push(draw());
+    if(handValue(h.cards).total >= 21) h.done = true;
+  } else if(a === "S"){
+    h.done = true;
+  } else if(a === "D"){
+    bank -= h.bet; h.bet *= 2;
+    h.cards.push(draw());
+    h.done = true;
+  } else if(a === "P"){
+    bank -= h.bet;
+    var aces = h.cards[0].rank === "A";
+    var second = {cards:[h.cards.pop()], bet:h.bet, fromSplit:true, splitAces:aces, done:false, result:"", resultClass:""};
+    h.fromSplit = true; h.splitAces = aces;
+    hands.splice(active + 1, 0, second);
+    h.cards.push(draw()); second.cards.push(draw());
+    if(aces){ h.done = true; second.done = true; }
+  }
+  advance();
+}
+document.querySelectorAll(".chipbtn").forEach(function(b){
+  b.addEventListener("click", function(){
+    if(phase === "play") return;
+    var v = Number(b.dataset.chip);
+    if(bank < v) return;
+    if(phase === "done"){ phase = "bet"; hands = []; dealer = []; say("", "", ""); }
+    bank -= v; bet += v; render();
+  });
+});
+document.querySelectorAll(".act").forEach(function(b){
+  b.addEventListener("click", function(){ act(b.dataset.a); });
+});
+$("dealBtn").addEventListener("click", function(){
+  if(phase === "done"){
+    phase = "bet"; hands = []; dealer = [];
+    say("", "", '<span class="hint">チップを足すか、そのまま配ってね</span>');
+    render(); return;
+  }
+  startGame();
+});
+$("clearBtn").addEventListener("click", function(){
+  if(phase === "play") return;
+  bank += bet; bet = 0;
+  if(phase === "done"){ phase = "bet"; hands = []; dealer = []; }
+  render();
+});
+$("resetBtn").addEventListener("click", function(){
+  bank = 1000; bet = 0; lastBet = 0; hands = []; dealer = []; phase = "bet";
+  decisions = 0; decisionsOk = 0; shoe = buildShoe(6);
+  say("", "", '<span class="hint">チップを選んで賭けてね</span>');
+  render();
+});
+document.addEventListener("keydown", function(e){
+  var k = e.key.toLowerCase();
+  if(k === "h") act("H"); else if(k === "s") act("S");
+  else if(k === "d") act("D"); else if(k === "p") act("P");
+  else if(k === "enter" && phase !== "play") $("dealBtn").click();
+});
+if(lastBet > 0 && bank >= lastBet){ bank -= lastBet; bet = lastBet; }
+render();
+
+/* オフライン保存 */
+(function(){
+  function setOff(ok, text){
+    $("offDot").className = "dot " + (ok ? "ok" : "ng");
+    $("offStatus").textContent = text;
+  }
+  if(!("serviceWorker" in navigator) || location.protocol === "file:"){
+    setOff(false, "この開き方では保存できません"); return;
+  }
+  navigator.serviceWorker.register("sw.js").then(function(){
+    return navigator.serviceWorker.ready;
+  }).then(function(){
+    return caches.match("index.html", {ignoreSearch:true});
+  }).then(function(hit){
+    if(hit) setOff(true, "完了（機内モードでも再読み込みできます）");
+    else setOff(false, "保存中…少し待って再読み込みしてね");
+  }).catch(function(){ setOff(false, "この開き方では保存できません"); });
+})();
+</script>
+</body>
+</html>

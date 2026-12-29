@@ -393,21 +393,38 @@ function rankValue(r){ return r === "A" ? 11 : (r === "J" || r === "Q" || r === 
 function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
 function randInt(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
 
-function makeScenario(kind){
-  var d = pick([2,3,4,5,6,7,8,9,10,10,10,10,11]); /* 10は4/13の頻度 */
+/* 全340通り（ハード5〜20×10、ソフトA2〜A9×10、ペア10種×10）を
+   シャッフルして1周するまで繰り返さない */
+var queues = {};
+function shuffledSpecs(kind){
+  var specs = [], dealers = [2,3,4,5,6,7,8,9,10,11], i, j;
+  var kinds = kind === "all" ? ["hard","soft","pair"] : [kind];
+  kinds.forEach(function(k){
+    var vals = k === "hard" ? [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]
+             : k === "soft" ? [2,3,4,5,6,7,8,9] : [2,3,4,5,6,7,8,9,10,11];
+    vals.forEach(function(v){ dealers.forEach(function(d){ specs.push({kind:k, value:v, dealer:d}); }); });
+  });
+  for(i = specs.length - 1; i > 0; i--){ j = Math.floor(Math.random() * (i + 1)); var t = specs[i]; specs[i] = specs[j]; specs[j] = t; }
+  return specs;
+}
+function nextSpec(kind){
+  if(!queues[kind] || !queues[kind].length) queues[kind] = shuffledSpecs(kind);
+  return queues[kind].pop();
+}
+function makeScenario(spec){
+  var kind = spec.kind, d = spec.dealer;
   var p, ranks;
   if(kind === "pair"){
-    var pr = pick([2,3,4,5,6,7,8,9,10,11]);
+    var pr = spec.value;
     p = {kind:"pair", rank:pr};
     var label = pr === 11 ? "A" : pr === 10 ? pick(["10","J","Q","K"]) : String(pr);
     ranks = [label, label];
   } else if(kind === "soft"){
-    var other = randInt(2, 9);
+    var other = spec.value;
     p = {kind:"soft", other:other};
     ranks = ["A", String(other)];
   } else {
-    /* ハード5〜17を中心に、18〜20も少し */
-    var total = pick([5,6,7,8,9,10,11,12,13,14,15,16,17,12,13,14,15,16,9,10,11,18,19,20]);
+    var total = spec.value;
     var lo = Math.max(2, total - 10), hi = Math.min(10, total - 2), a, b, guard = 0;
     do { a = randInt(lo, hi); b = total - a; guard++; }
     while((a === b || b < 2 || b > 10) && guard < 60);
@@ -506,8 +523,7 @@ function deal(){
     current = {player:src.player, dealer:src.dealer, key:src.key,
                playerCards:[cards[0], cards[1]], dealerCard:cards[2]};
   } else {
-    var kind = mode === "all" ? pick(["hard","hard","hard","hard","soft","soft","pair","pair","pair"]) : mode;
-    current = makeScenario(kind);
+    current = makeScenario(nextSpec(mode));
   }
   var dc = $("dealerCards"), pc = $("playerCards");
   dc.innerHTML = ""; pc.innerHTML = "";

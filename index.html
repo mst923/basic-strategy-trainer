@@ -667,7 +667,7 @@ deal();
   var settled = false;
   function checkCache(final){
     if(!("caches" in window)){ settled = true; setStatus("完了(機内モードでも開けます)", "ok"); return; }
-    caches.match("app.html", {ignoreSearch:true}).then(function(hit){
+    caches.match("index.html", {ignoreSearch:true}).then(function(hit){
       if(hit){ settled = true; setStatus("完了(機内モードでも再読み込みできます)", "ok"); }
       else if(final){ settled = true; setStatus(FAIL, "ng"); }
       else setStatus("保存中…少し待ってから再読み込みしてください", "");

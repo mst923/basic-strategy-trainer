@@ -272,13 +272,29 @@ var dealer = [], hands = [], active = 0, phase = "bet"; /* bet | play | done */
 var decisions = 0, decisionsOk = 0;
 try{
   var saved = JSON.parse(localStorage.getItem("bj-game") || "null");
-  if(saved && typeof saved.bank === "number"){
+  if(saved && (typeof saved.bank === "number" || typeof saved.total === "number")){
     decisions = saved.decisions || 0; decisionsOk = saved.decisionsOk || 0;
-    if(saved.v === 3){ bank = saved.bank; lastBet = saved.lastBet || 0; }
-    /* 旧版の保存データは持ちチップだけ初期額（400,000ウォン）に戻し、正答率だけ引き継ぐ */
+    if(saved.v === 4 && typeof saved.total === "number"){
+      /* total = 持ちチップ＋賭け金（プレイ中は手の賭け金も含む）。
+         賭け金は total の内数として復元し、bank から二重に引かない */
+      bet = saved.bet || 0; lastBet = saved.lastBet || 0;
+      bank = saved.total - bet;
+    } else if(saved.v === 3){
+      /* 旧版は bank が賭け金引き済みで保存されていた。
+         用意されていた賭け金（lastBet）を bet として復元し、bank はそのまま使う */
+      bank = saved.bank; lastBet = saved.lastBet || 0;
+      if(lastBet >= MIN_BET) bet = lastBet;
+    }
+    /* それより旧版の保存データは持ちチップだけ初期額（400,000ウォン）に戻し、正答率だけ引き継ぐ */
   }
 }catch(e){}
-function save(){ try{ localStorage.setItem("bj-game", JSON.stringify({v:3, bank:bank, decisions:decisions, decisionsOk:decisionsOk, lastBet:lastBet})); }catch(e){} }
+function save(){
+  try{
+    var atRisk = phase === "play" ? hands.reduce(function(s, h){ return s + h.bet; }, 0) : 0;
+    localStorage.setItem("bj-game", JSON.stringify({v:4, total:bank + bet + atRisk, bet:bet,
+      decisions:decisions, decisionsOk:decisionsOk, lastBet:lastBet}));
+  }catch(e){}
+}
 function draw(){
   if(shoe.length < 52) shoe = buildShoe(6);
   return shoe.pop();
@@ -481,7 +497,6 @@ document.addEventListener("keydown", function(e){
   else if(k === "d") act("D"); else if(k === "p") act("P");
   else if(k === "enter" && phase !== "play") $("dealBtn").click();
 });
-if(lastBet >= MIN_BET && bank >= lastBet){ bank -= lastBet; bet = lastBet; }
 render();
 
 /* オフライン保存 */

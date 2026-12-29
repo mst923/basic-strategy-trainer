@@ -52,7 +52,7 @@ eq('3card soft18 v6 stand',ctx.correctForHand(C('A','2','5'),{rank:'6'},{canDoub
 // shoe composition
 const shoe=ctx.buildShoe(6);
 eq('MIN_BET',ctx.MIN_BET,30000);
-eq('START_BANK',ctx.START_BANK,1000000);
+eq('START_BANK',ctx.START_BANK,400000);
 eq('shoe size',shoe.length,312);
 const counts={};shoe.forEach(c=>counts[c.rank]=(counts[c.rank]||0)+1);
 eq('aces in shoe',counts['A'],24);eq('tens in shoe',counts['10'],24);

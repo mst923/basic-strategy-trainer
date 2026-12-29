@@ -29,7 +29,7 @@ const ctx={
 vm.createContext(ctx);
 vm.runInContext(script,ctx);
 function assert(c,m){if(!c){console.error('ASSERT FAIL',m);process.exit(1);}}
-assert(ids.bank.textContent==='1,000,000','initial bank '+ids.bank.textContent);
+assert(ids.bank.textContent==='400,000','initial bank '+ids.bank.textContent);
 // minimum bet: 10,000 alone cannot deal; 30,000 can
 chips[0].click();
 assert(ids.betTotal.textContent==='10,000'&&ids.dealBtn.disabled,'below min bet deal disabled');
@@ -38,7 +38,7 @@ assert(ids.dealBtn.textContent==='ゲーム開始','below min bet no game starte
 chips[0].click();chips[0].click();
 assert(ids.betTotal.textContent==='30,000'&&!ids.dealBtn.disabled,'min bet reached deal enabled');
 ids.clearBtn.click();
-assert(ids.betTotal.textContent==='0'&&ids.bank.textContent==='1,000,000','clear refunds');
+assert(ids.betTotal.textContent==='0'&&ids.bank.textContent==='400,000','clear refunds');
 // bet 100, deal, play with stand/hit until done, repeat 50 games, bank never NaN/negative-ish
 let gamesDone=0;
 for(let g=0;g<50;g++){
@@ -61,23 +61,23 @@ for(let g=0;g<50;g++){
 console.log('DOM stub: played',gamesDone,'games, final bank',ids.bank.textContent,'acc',ids.acc.textContent,'saved',store['bj-game']);
 // --- stacked-shoe UI test: split + double + settle accounting ---
 ids.resetBtn.click();
-assert(ids.bank.textContent==='1,000,000','reset bank');
+assert(ids.bank.textContent==='400,000','reset bank');
 chips[2].click(); // bet 100,000
-assert(ids.bank.textContent==='900,000'&&ids.betTotal.textContent==='100,000','bet deducted once: '+ids.bank.textContent+'/'+ids.betTotal.textContent);
+assert(ids.bank.textContent==='300,000'&&ids.betTotal.textContent==='100,000','bet deducted once: '+ids.bank.textContent+'/'+ids.betTotal.textContent);
 const C=r=>({rank:r,suit:'♠'});
 // draw order (pop from end): P8, D6, P8, D10 | split: h+3, second+10 | double h+10 | dealer 16+9 bust
 ctx.shoe=Array.from({length:60},()=>C('2')).concat([C('9'),C('10'),C('10'),C('3'),C('10'),C('8'),C('6'),C('8')]);
 ids.dealBtn.click();
-assert(ids.bank.textContent==='900,000','no double deduction on deal: '+ids.bank.textContent);
+assert(ids.bank.textContent==='300,000','no double deduction on deal: '+ids.bank.textContent);
 acts[3].click(); // SPLIT (correct vs 6)
-assert(ids.bank.textContent==='800,000','split stakes second 100,000: '+ids.bank.textContent);
+assert(ids.bank.textContent==='200,000','split stakes second 100,000: '+ids.bank.textContent);
 acts[2].click(); // DOUBLE on 11 (correct)
-assert(ids.bank.textContent==='700,000','double stakes: '+ids.bank.textContent);
+assert(ids.bank.textContent==='100,000','double stakes: '+ids.bank.textContent);
 acts[1].click(); // STAND on 18
 // dealer 6+10=16 draws 9 -> bust. Hands: 21 bet200,000 win +200,000, 18 bet100,000 win +100,000.
-// bank: 700,000 + 400,000 + 200,000 = 1,300,000, then next bet 100,000 prefilled -> 1,200,000
+// bank: 100,000 + 400,000 + 200,000 = 700,000, then next bet 100,000 prefilled -> 600,000
 console.log('after settle bank',ids.bank.textContent,'verdict',ids.verdict.textContent);
-assert(ids.bank.textContent==='1,200,000','settle accounting: '+ids.bank.textContent);
+assert(ids.bank.textContent==='600,000','settle accounting: '+ids.bank.textContent);
 assert(ids.verdict.textContent.includes('300,000'),'net +300,000 verdict: '+ids.verdict.textContent);
 // wrong-action message: deal again with stacked shoe, hit hard 14 vs 5 (correct: stand)
 ids.dealBtn.click(); // 次のゲーム -> bet phase, bet 100,000 held

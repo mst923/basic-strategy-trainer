@@ -97,7 +97,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <body>
 <div class="wrap">
   <div class="stats" aria-label="チップ">
-    <div class="stat"><div class="v" id="bank">1,000,000</div><div class="k">持ちチップ（ウォン）</div></div>
+    <div class="stat"><div class="v" id="bank">400,000</div><div class="k">持ちチップ（ウォン）</div></div>
     <div class="stat"><div class="v" id="betTotal">0</div><div class="k">賭け金（ウォン）</div></div>
     <div class="stat"><div class="v" id="acc">—</div><div class="k">戦略の正答率</div></div>
   </div>
@@ -192,7 +192,7 @@ function correctAction(p, d){
 
 /* ===== GAME LOGIC START (pure logic, no DOM) ===== */
 var MIN_BET = 30000; /* ミニマムベット（ウォン） */
-var START_BANK = 1000000; /* 持ちチップ初期額（ウォン） */
+var START_BANK = 400000; /* 持ちチップ初期額（ウォン） */
 var RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 var SUITS = ["♠","♥","♦","♣"];
 function rankValue(r){ return r === "A" ? 11 : (r === "J" || r === "Q" || r === "K") ? 10 : parseInt(r, 10); }
@@ -274,11 +274,11 @@ try{
   var saved = JSON.parse(localStorage.getItem("bj-game") || "null");
   if(saved && typeof saved.bank === "number"){
     decisions = saved.decisions || 0; decisionsOk = saved.decisionsOk || 0;
-    if(saved.v === 2){ bank = saved.bank; lastBet = saved.lastBet || 0; }
-    /* 旧単位（持ちチップ1,000）の保存データはウォン建てに切り替え、持ちチップだけ初期額に戻す */
+    if(saved.v === 3){ bank = saved.bank; lastBet = saved.lastBet || 0; }
+    /* 旧版の保存データは持ちチップだけ初期額（400,000ウォン）に戻し、正答率だけ引き継ぐ */
   }
 }catch(e){}
-function save(){ try{ localStorage.setItem("bj-game", JSON.stringify({v:2, bank:bank, decisions:decisions, decisionsOk:decisionsOk, lastBet:lastBet})); }catch(e){} }
+function save(){ try{ localStorage.setItem("bj-game", JSON.stringify({v:3, bank:bank, decisions:decisions, decisionsOk:decisionsOk, lastBet:lastBet})); }catch(e){} }
 function draw(){
   if(shoe.length < 52) shoe = buildShoe(6);
   return shoe.pop();
@@ -404,7 +404,7 @@ function settle(){
   });
   var msg = net > 0 ? fmt(net) + " の勝ち" : net < 0 ? fmt(-net) + " の負け" : "引き分け";
   say(msg, net > 0 ? "ok" : net < 0 ? "ng" : "",
-      bank + bet < MIN_BET ? "ミニマムベットに足りなくなったよ。「最初から」で1,000,000ウォンに戻せるよ。" : "チップを選んで次のゲームへ");
+      bank + bet < MIN_BET ? "ミニマムベットに足りなくなったよ。「最初から」で400,000ウォンに戻せるよ。" : "チップを選んで次のゲームへ");
   if(lastBet >= MIN_BET && bank >= lastBet){ bank -= lastBet; bet = lastBet; }
   render();
 }
